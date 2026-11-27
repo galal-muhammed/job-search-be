@@ -1,4 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Res, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { SignUpDto } from './dto/signUp.dto.js';
@@ -12,13 +13,18 @@ import { ForgotPasswordDto } from './dto/forgetPassword.dto.js';
 import { VerifyOtpDto } from './dto/verifyOtp.dto.js';
 import { ResetPassDto } from './dto/resetPassword.dto.js';
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly jwtService: JwtService,
   ) {}
+
   @Post('signup')
+  @ApiOperation({ summary: 'Register a new user' })
+  @ApiResponse({ status: 201, description: 'User created successfully' })
+  @ApiResponse({ status: 409, description: 'Email or mobile number already exists' })
   @ResponseMessage('User created successfully')
   signUp(@Body() userData: SignUpDto) {
     return this.authService.signUp(userData);
@@ -26,6 +32,9 @@ export class AuthController {
 
   @Post('signin')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign in a user and set auth cookies' })
+  @ApiResponse({ status: 200, description: 'Signed in successfully' })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
   @ResponseMessage('Signed in successfully')
   async signIn(
     @Body() userData: SignInDto,
@@ -41,8 +50,13 @@ export class AuthController {
 
     return result;
   }
+
   @Patch('update-password')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update the authenticated user password' })
+  @ApiResponse({ status: 200, description: 'Password updated successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized or old password incorrect' })
   @ResponseMessage('Password updated successfully')
   updatePassword(
     @CurrentUser('sub') userId: string,
@@ -53,6 +67,8 @@ export class AuthController {
 
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Request a password reset OTP' })
+  @ApiResponse({ status: 200, description: 'OTP sent to your email' })
   @ResponseMessage('OTP sent to your email')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto.email);
@@ -60,6 +76,9 @@ export class AuthController {
 
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify the password reset OTP' })
+  @ApiResponse({ status: 200, description: 'OTP verified successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired OTP' })
   @ResponseMessage('OTP verified successfully')
   async verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.authService.verifyResetOtp(dto.email, dto.otp);
@@ -67,6 +86,9 @@ export class AuthController {
 
   @Post('password-reset')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reset password after OTP verification' })
+  @ApiResponse({ status: 200, description: 'Password reset successfully' })
+  @ApiResponse({ status: 400, description: 'OTP not verified' })
   @ResponseMessage('Password reset successfully')
   async resetPassword(@Body() resetPasswordDto: ResetPassDto) {
     await this.authService.isOtpVerified(resetPasswordDto.email);

@@ -13,6 +13,14 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiExcludeEndpoint,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { FileInterceptor } from '@nestjs/platform-express';
 
@@ -29,10 +37,11 @@ import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe.js';
 
 import { Role } from '../user/enum/role.enum.js';
 
+@ApiTags('Applications')
+@ApiBearerAuth()
 @Controller('application')
 export class ApplicationController {
   constructor(private readonly applicationService: ApplicationService) {}
-
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -42,6 +51,7 @@ export class ApplicationController {
       limits: { fileSize: 5 * 1024 * 1024 },
     }),
   )
+  @ApiExcludeEndpoint()
   @ResponseMessage('Application submitted successfully')
   create(
     @CurrentUser('sub') userId: string,
@@ -68,6 +78,8 @@ export class ApplicationController {
   @Get('my-applications')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.User])
+  @ApiOperation({ summary: 'Get current user applications' })
+  @ApiResponse({ status: 200, description: 'Applications retrieved successfully' })
   @ResponseMessage('Applications retrieved successfully')
   findMyApplications(@CurrentUser('sub') userId: string) {
     return this.applicationService.findMyApplications(userId);
@@ -76,6 +88,10 @@ export class ApplicationController {
   @Get('job/:jobId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Get applications for a specific job (Company HR only)' })
+  @ApiParam({ name: 'jobId', description: 'Job ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Job applications retrieved successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Job applications retrieved successfully')
   findByJob(
     @Param('jobId', ParseObjectIdPipe) jobId: string,
@@ -87,6 +103,10 @@ export class ApplicationController {
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.User, Role.Company_HR])
+  @ApiOperation({ summary: 'Get a single application by ID' })
+  @ApiParam({ name: 'id', description: 'Application ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Application retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Application not found' })
   @ResponseMessage('Application retrieved successfully')
   findOne(
     @Param('id', ParseObjectIdPipe) id: string,
@@ -98,6 +118,10 @@ export class ApplicationController {
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Update application status (Company HR only)' })
+  @ApiParam({ name: 'id', description: 'Application ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Application status updated successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Application status updated successfully')
   updateStatus(
     @Param('id', ParseObjectIdPipe) id: string,
@@ -110,6 +134,10 @@ export class ApplicationController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.User])
+  @ApiOperation({ summary: 'Withdraw/delete an application' })
+  @ApiParam({ name: 'id', description: 'Application ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Application withdrawn successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden - not the application owner' })
   @ResponseMessage('Application withdrawn successfully')
   remove(
     @Param('id', ParseObjectIdPipe) id: string,

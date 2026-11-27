@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CompanyService } from './company.service.js';
 import { JwtAuthGuard } from '../../common/guards/jwtAuth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
@@ -19,6 +20,8 @@ import { Role } from '../user/enum/role.enum.js';
 import { CreateCompanyDto } from './dto/createCompany.dto.js';
 import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
 
+@ApiTags('Company')
+@ApiBearerAuth()
 @Controller('company')
 export class CompanyController {
   constructor(private readonly companyService: CompanyService) {}
@@ -26,6 +29,9 @@ export class CompanyController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Create a new company (Company HR only)' })
+  @ApiResponse({ status: 201, description: 'Company created successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden - requires Company_HR role' })
   @ResponseMessage('Company created successfully')
   create(@CurrentUser('sub') userId: string, @Body() dto: CreateCompanyDto) {
     return this.companyService.create(userId, dto);
@@ -34,13 +40,19 @@ export class CompanyController {
   @Get('search')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR, Role.User])
+  @ApiOperation({ summary: 'Search companies by name' })
+  @ApiQuery({ name: 'name', required: true, example: 'Acme' })
+  @ApiResponse({ status: 200, description: 'Search results retrieved successfully' })
   @ResponseMessage('Search results retrieved successfully')
   search(@Query('name') name: string) {
     return this.companyService.searchByName(name);
   }
+
   @Get('my-companies')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Get companies owned by the current HR' })
+  @ApiResponse({ status: 200, description: 'Your companies retrieved successfully' })
   @ResponseMessage('Your companies retrieved successfully')
   findMyCompanies(@CurrentUser('sub') userId: string) {
     return this.companyService.findMyCompanies(userId);
@@ -49,6 +61,10 @@ export class CompanyController {
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Get company by ID' })
+  @ApiParam({ name: 'id', description: 'Company ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Company data retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Company not found' })
   @ResponseMessage('Company data retrieved successfully')
   findOne(@Param('id') id: string) {
     return this.companyService.findOne(id);
@@ -57,6 +73,10 @@ export class CompanyController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Update a company' })
+  @ApiParam({ name: 'id', description: 'Company ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Company updated successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Company updated successfully')
   update(
     @Param('id') id: string,
@@ -69,6 +89,10 @@ export class CompanyController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
+  @ApiOperation({ summary: 'Delete a company' })
+  @ApiParam({ name: 'id', description: 'Company ID', example: '507f1f77bcf86cd799439011' })
+  @ApiResponse({ status: 200, description: 'Company deleted successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Company deleted successfully')
   remove(@Param('id') id: string, @CurrentUser('sub') userId: string) {
     return this.companyService.remove(id, userId);
