@@ -5,10 +5,14 @@ import {
   IsOptional,
   IsDateString,
   IsEnum,
-  MinLength,
+  Matches,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '../../user/enum/role.enum.js';
+import {
+  PASSWORD_MESSAGE,
+  PASSWORD_REGEX,
+} from '../../../common/constants/password.constant.js';
 
 export class SignUpDto {
   @ApiProperty({ example: 'John' })
@@ -26,10 +30,10 @@ export class SignUpDto {
   @IsNotEmpty()
   email: string;
 
-  @ApiProperty({ example: 'password123', minLength: 6 })
+  @ApiProperty({ example: 'NewPass123!', minLength: 8 })
   @IsString()
-  @MinLength(6)
   @IsNotEmpty()
+  @Matches(PASSWORD_REGEX, { message: PASSWORD_MESSAGE })
   password: string;
 
   @ApiPropertyOptional({ example: 'recovery@example.com' })

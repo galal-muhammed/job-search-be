@@ -1,5 +1,9 @@
-import { IsString, IsNotEmpty, MinLength } from 'class-validator';
+import { IsString, IsNotEmpty, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  PASSWORD_MESSAGE,
+  PASSWORD_REGEX,
+} from '../../../common/constants/password.constant.js';
 
 export class UpdatePasswordDto {
   @ApiProperty({ example: 'oldPassword123' })
@@ -7,9 +11,9 @@ export class UpdatePasswordDto {
   @IsNotEmpty()
   oldPassword: string;
 
-  @ApiProperty({ example: 'newPassword123', minLength: 6 })
+  @ApiProperty({ example: 'NewPass123!', minLength: 8 })
   @IsString()
   @IsNotEmpty()
-  @MinLength(6)
+  @Matches(PASSWORD_REGEX, { message: PASSWORD_MESSAGE })
   newPassword: string;
 }

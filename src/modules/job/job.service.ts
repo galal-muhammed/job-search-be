@@ -15,6 +15,7 @@ import {
   ApplicationDocument,
 } from '../application/schema/application.schema.js';
 import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
+import { escapeRegex } from '../../common/utils/escape-regex.util.js';
 
 @Injectable()
 export class JobService {
@@ -84,7 +85,7 @@ export class JobService {
 
   async findByCompanyName(companyName: string) {
     const company = await this.companyModel.findOne({
-      companyName: { $regex: companyName, $options: 'i' },
+      companyName: { $regex: escapeRegex(companyName), $options: 'i' },
     });
     if (!company) {
       throw new NotFoundException('Company not found');
@@ -104,7 +105,7 @@ export class JobService {
     if (filters.jobLocation) query.jobLocation = filters.jobLocation;
     if (filters.seniorityLevel) query.seniorityLevel = filters.seniorityLevel;
     if (filters.jobTitle) {
-      query.jobTitle = { $regex: filters.jobTitle, $options: 'i' };
+      query.jobTitle = { $regex: escapeRegex(filters.jobTitle), $options: 'i' };
     }
     if (filters.technicalSkills) {
       const skillsArray = filters.technicalSkills

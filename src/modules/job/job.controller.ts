@@ -19,6 +19,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { ResponseMessage } from '../../common/decorators/responseMessage.decorator.js';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe.js';
 import { Role } from '../user/enum/role.enum.js';
 
 @ApiTags('Job')
@@ -78,7 +79,7 @@ export class JobController {
   @ApiResponse({ status: 403, description: 'Forbidden - not the job owner' })
   @ResponseMessage('Job updated successfully')
   update(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser('sub') userId: string,
     @Body() dto: UpdateJobDto,
   ) {
@@ -93,7 +94,7 @@ export class JobController {
   @ApiResponse({ status: 200, description: 'Job deleted successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - not the job owner' })
   @ResponseMessage('Job deleted successfully')
-  remove(@Param('id') id: string, @CurrentUser('sub') userId: string) {
+  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentUser('sub') userId: string) {
     return this.jobService.remove(id, userId);
   }
 }

@@ -1,5 +1,9 @@
 import { IsEmail, IsNotEmpty, IsString, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  PASSWORD_MESSAGE,
+  PASSWORD_REGEX,
+} from '../../../common/constants/password.constant.js';
 
 export class ResetPassDto {
   @ApiProperty({ example: 'john.doe@example.com' })
@@ -9,8 +13,6 @@ export class ResetPassDto {
   @ApiProperty({ example: 'NewPass123!', minLength: 8 })
   @IsNotEmpty({message: "Password is required"})
   @IsString({message: "Password must be a string"})
-  @Matches(/^(?=.*[A-Z])(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/, {
-    message: 'Password must be at least 8 characters long, include at least one uppercase letter, and one symbol',
-  })
+  @Matches(PASSWORD_REGEX, { message: PASSWORD_MESSAGE })
   password: string;
 }

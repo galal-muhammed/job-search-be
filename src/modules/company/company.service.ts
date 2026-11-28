@@ -12,6 +12,7 @@ import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
 import { Job, JobDocument } from '../job/schema/job.schema.js';
 import { Application } from '../application/schema/application.schema.js';
 import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
+import { escapeRegex } from '../../common/utils/escape-regex.util.js';
 
 @Injectable()
 export class CompanyService {
@@ -134,7 +135,7 @@ export class CompanyService {
 
   async searchByName(name: string) {
     return this.companyModel.find({
-      companyName: { $regex: name, $options: 'i' },
+      companyName: { $regex: escapeRegex(name), $options: 'i' },
     });
   }
 

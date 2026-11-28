@@ -16,6 +16,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { ResponseMessage } from '../../common/decorators/responseMessage.decorator.js';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe.js';
 import { Role } from '../user/enum/role.enum.js';
 import { CreateCompanyDto } from './dto/createCompany.dto.js';
 import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
@@ -66,7 +67,7 @@ export class CompanyController {
   @ApiResponse({ status: 200, description: 'Company data retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Company not found' })
   @ResponseMessage('Company data retrieved successfully')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseObjectIdPipe) id: string) {
     return this.companyService.findOne(id);
   }
 
@@ -79,7 +80,7 @@ export class CompanyController {
   @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Company updated successfully')
   update(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser('sub') userId: string,
     @Body() dto: UpdateCompanyDto,
   ) {
@@ -94,7 +95,7 @@ export class CompanyController {
   @ApiResponse({ status: 200, description: 'Company deleted successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Company deleted successfully')
-  remove(@Param('id') id: string, @CurrentUser('sub') userId: string) {
+  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentUser('sub') userId: string) {
     return this.companyService.remove(id, userId);
   }
 }

@@ -51,17 +51,18 @@ export class CustomExceptionFilter implements ExceptionFilter {
         };
       }
     } else {
-      // Handle non-HttpExceptions
+      // Handle non-HttpExceptions: never leak internal error details to the client.
+      // The real error is logged server-side.
       errorResponse = {
         statusCode,
         timestamp: new Date().toISOString(),
         path: request.url,
-        message: exception.message || 'Internal server error',
+        message: 'Internal server error',
       };
     }
 
     this.logger.error(
-      `${request.method} ${request.url} ${statusCode} - ${errorResponse.message}`,
+      `${request.method} ${request.url} ${statusCode} - ${exception.message || 'Internal server error'}`,
       exception.stack,
     );
 
