@@ -11,6 +11,7 @@ import { CreateCompanyDto } from './dto/createCompany.dto.js';
 import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
 import { Job, JobDocument } from '../job/schema/job.schema.js';
 import { Application } from '../application/schema/application.schema.js';
+import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
 
 @Injectable()
 export class CompanyService {
@@ -18,6 +19,7 @@ export class CompanyService {
     @InjectModel(Company.name) private companyModel: Model<CompanyDocument>,
     @InjectModel(Job.name) private jobModel: Model<JobDocument>,
     @InjectModel(Application.name) private applicationModel: Model<Application>,
+    private readonly storageService: SupabaseStorageService,
   ) {}
 
   async create(userId: string, dto: CreateCompanyDto) {
@@ -104,6 +106,19 @@ export class CompanyService {
     const jobIds = jobs.map((j) => j._id.toString());
 
     if (jobIds.length > 0) {
+      // Delete resume files from Supabase before deleting database records
+      const applications = await this.applicationModel.find({
+        jobId: { $in: jobIds },
+      });
+      for (const application of applications) {
+        try {
+          await this.storageService.deleteFile(application.resume.path);
+        } catch {
+          // Ignore Supabase delete errors to avoid blocking deletion.
+          // The database record is still removed.
+        }
+      }
+
       // Delete applications for those jobs
       await this.applicationModel.deleteMany({ jobId: { $in: jobIds } });
 

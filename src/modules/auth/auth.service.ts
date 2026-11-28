@@ -22,10 +22,17 @@ import { EmailService } from '../../shared/services/email.service.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { ResetPassDto } from './dto/resetPassword.dto.js';
+import {
+  RefreshToken,
+  RefreshTokenDocument,
+} from './schema/refresh-token.schema.js';
+
 @Injectable()
 export class AuthService {
   constructor(
     @InjectModel(User.name) private userModel: Model<User>,
+    @InjectModel(RefreshToken.name)
+    private refreshTokenModel: Model<RefreshTokenDocument>,
     private readonly jwtService: JwtService,
     private readonly emailService: EmailService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
@@ -52,7 +59,6 @@ export class AuthService {
     return userWithoutPassword;
   }
 
-  
   async signIn(userData: SignInDto) {
     const { identifier, password } = userData;
     const user = await this.userModel
@@ -71,8 +77,13 @@ export class AuthService {
     if (!isMatch) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    const accessToken = await this.jwtService.generateAccessToken(user);
-    const refreshToken = await this.jwtService.generateRefreshToken(user);
+
+    const accessToken = this.jwtService.generateAccessToken(user);
+    const { token: refreshToken, jti } =
+      this.jwtService.generateRefreshToken(user);
+
+    await this.storeRefreshToken(user._id.toString(), jti);
+
     return {
       accessToken,
       refreshToken,
@@ -85,39 +96,39 @@ export class AuthService {
   }
 
   async refreshTokens(refreshToken: string) {
-    const isBlacklisted = await this.cacheManager.get(
-      `blacklist:refresh:${refreshToken}`,
-    );
-    if (isBlacklisted) {
-      throw new UnauthorizedException('Refresh token has been revoked');
+    const decodedToken = this.jwtService.verifyRefreshToken(refreshToken);
+    const userId = decodedToken.sub;
+    const jti = decodedToken.jti;
+
+    const storedToken = await this.refreshTokenModel.findOne({ jti });
+
+    if (!storedToken) {
+      // Potential token reuse / theft: revoke all refresh tokens for this user
+      await this.revokeAllUserRefreshTokens(userId);
+      throw new UnauthorizedException(
+        'Refresh token has been revoked. Please sign in again.',
+      );
     }
 
-    const decodedToken = await this.jwtService.verifyToken(refreshToken);
-    const data: IUser | null = await this.userModel.findById(decodedToken.sub);
+    const data: IUser | null = await this.userModel.findById(userId);
     if (!data) throw new UnauthorizedException('User not found');
 
-    // Rotate: invalidate the old refresh token
-    await this.cacheManager.set(
-      `blacklist:refresh:${refreshToken}`,
-      true,
-      7 * 24 * 60 * 60 * 1000, // 7 days
-    );
+    // Rotate: delete the used refresh token
+    await this.refreshTokenModel.deleteOne({ jti });
 
-    const newAccessToken = await this.jwtService.generateAccessToken(data);
-    const newRefreshToken = await this.jwtService.generateRefreshToken(data);
+    const newAccessToken = this.jwtService.generateAccessToken(data);
+    const { token: newRefreshToken, jti: newJti } =
+      this.jwtService.generateRefreshToken(data);
+
+    await this.storeRefreshToken(userId, newJti);
 
     return { accessToken: newAccessToken, refreshToken: newRefreshToken };
   }
 
   async logout(refreshToken: string) {
     try {
-      await this.jwtService.verifyToken(refreshToken);
-
-      await this.cacheManager.set(
-        `blacklist:refresh:${refreshToken}`,
-        true,
-        7 * 24 * 60 * 60 * 1000, // 7 days
-      );
+      const decodedToken = this.jwtService.verifyRefreshToken(refreshToken);
+      await this.refreshTokenModel.deleteOne({ jti: decodedToken.jti });
     } catch {
       // Ignore invalid/expired refresh tokens; still clear cookies on client.
     }
@@ -134,6 +145,9 @@ export class AuthService {
     }
     user.password = await hashPass(dto.newPassword);
     await user.save();
+
+    // Revoke all refresh tokens after password change
+    await this.revokeAllUserRefreshTokens(userId);
   }
 
   async forgotPassword(email: string) {
@@ -144,6 +158,7 @@ export class AuthService {
       await this.emailService.sendOtpEmail(email, otp);
     }
   }
+
   async verifyResetOtp(email: string, otp: string) {
     const storedOtp = await this.cacheManager.get(
       `password-reset-otp:${email}`,
@@ -157,6 +172,7 @@ export class AuthService {
     await this.cacheManager.del(`password-reset-otp:${email}`);
     await this.cacheManager.set(`otp-verified-${email}`, true, 10 * 60 * 1000);
   }
+
   async isOtpVerified(email: string): Promise<void> {
     const isVerified = await this.cacheManager.get(`otp-verified-${email}`);
     if (!isVerified) {
@@ -166,6 +182,7 @@ export class AuthService {
       });
     }
   }
+
   async resetPassword(resetPass: ResetPassDto): Promise<void> {
     const user = await this.userModel.findOne({ email: resetPass.email });
     if (!user) {
@@ -174,5 +191,21 @@ export class AuthService {
     user.password = await hashPass(resetPass.password);
     await user.save();
     await this.cacheManager.del(`otp-verified-${resetPass.email}`);
+
+    // Revoke all refresh tokens after password reset
+    await this.revokeAllUserRefreshTokens(user._id.toString());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+
+  private async storeRefreshToken(userId: string, jti: string): Promise<void> {
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await this.refreshTokenModel.create({ userId, jti, expiresAt });
+  }
+
+  private async revokeAllUserRefreshTokens(userId: string): Promise<void> {
+    await this.refreshTokenModel.deleteMany({ userId });
   }
 }

@@ -5,6 +5,7 @@ A NestJS backend for a job search platform. Users can apply to jobs with a PDF r
 ## Features
 
 - User authentication with JWT access/refresh tokens stored in HTTP-only cookies
+- Refresh token allowlist with rotation and reuse detection
 - Role-based access control (`User`, `Company_HR`)
 - Company and job management
 - Job filtering and search
@@ -46,11 +47,15 @@ Fill in your `.env` file:
 PORT=3000
 NODE_ENV=development
 
+# CORS (set to your frontend URL in production)
+FRONTEND_URL=http://localhost:5173
+
 # MongoDB
 MONGODB_URI=mongodb://localhost:27017/job-search
 
 # JWT
-JWT_SECRET=your-super-secret-jwt-key
+JWT_ACCESS_SECRET=your-access-token-secret
+JWT_REFRESH_SECRET=your-refresh-token-secret
 
 # SMTP
 MAIL_HOST=smtp.gmail.com
@@ -94,7 +99,14 @@ http://localhost:3000/api/v1/docs
 1. `POST /api/v1/auth/signup` — create an account.
 2. `POST /api/v1/auth/signin` — receive HTTP-only cookies (`accessToken`, `refreshToken`).
 3. Send cookies automatically with every request.
-4. `POST /api/v1/auth/logout` — clear cookies and blacklist the refresh token.
+4. When the access token expires (15 minutes), call `POST /api/v1/auth/refresh` to receive new cookies.
+5. `POST /api/v1/auth/logout` — clear cookies and revoke the refresh token.
+
+### Security notes
+
+- Access and refresh tokens use different secrets and carry different `type` claims.
+- Refresh tokens are stored in an allowlist (MongoDB TTL collection) and rotated on every refresh.
+- Password change and password reset revoke all active refresh tokens.
 
 ## Main Endpoints
 
@@ -106,6 +118,7 @@ http://localhost:3000/api/v1/docs
 | Auth | `POST /auth/forgot-password` | Request password reset OTP |
 | Auth | `POST /auth/verify-otp` | Verify password reset OTP |
 | Auth | `POST /auth/password-reset` | Reset password after OTP verification |
+| Auth | `POST /auth/refresh` | Refresh access and refresh tokens |
 | Auth | `PATCH /auth/update-password` | Update password while logged in |
 | User | `GET /user/me` | Get current user data |
 | User | `PATCH /user/me` | Update current user profile |
@@ -153,4 +166,17 @@ npm run test:e2e     # Run end-to-end tests
 npm run lint         # Run linter
 npm run format       # Format code with Prettier
 ```
+
+## Deployment Notes
+
+- Set `NODE_ENV=production`.
+- Set `FRONTEND_URL` to your frontend origin. The app will refuse to start in production without it.
+- Use HTTPS in production so secure cookies work.
+- Replace the in-memory cache with Redis for OTP storage before scaling horizontally.
+- Use a managed MongoDB service.
+- Provision a Supabase project for resume storage.
+
+## License
+
+UNLICENSED
 

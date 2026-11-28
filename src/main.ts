@@ -28,6 +28,20 @@ async function bootstrap() {
   );
   app.use(cookieParser());
 
+  const isProduction = process.env.NODE_ENV === 'production';
+  const frontendUrl = process.env.FRONTEND_URL;
+
+  if (isProduction && !frontendUrl) {
+    throw new Error('FRONTEND_URL must be set in production');
+  }
+
+  app.enableCors({
+    origin: frontendUrl ?? true,
+    credentials: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    allowedHeaders: 'Content-Type, Accept, Authorization',
+  });
+
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Job Search API')
     .setDescription('API documentation for the Job Search backend')
