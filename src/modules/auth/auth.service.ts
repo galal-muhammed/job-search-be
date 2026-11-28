@@ -85,6 +85,13 @@ export class AuthService {
   }
 
   async refreshTokens(refreshToken: string) {
+    const isBlacklisted = await this.cacheManager.get(
+      `blacklist:refresh:${refreshToken}`,
+    );
+    if (isBlacklisted) {
+      throw new UnauthorizedException('Refresh token has been revoked');
+    }
+
     const decodedToken = await this.jwtService.verifyToken(refreshToken);
     const data: IUser | null = await this.userModel.findById(decodedToken.sub);
     if (!data) throw new UnauthorizedException('User not found');
@@ -93,6 +100,23 @@ export class AuthService {
     const newRefreshToken = await this.jwtService.generateRefreshToken(data);
 
     return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+  }
+
+  async logout(userId: string, refreshToken: string) {
+    try {
+      const decodedToken = await this.jwtService.verifyToken(refreshToken);
+      if (decodedToken.sub !== userId) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+
+      await this.cacheManager.set(
+        `blacklist:refresh:${refreshToken}`,
+        true,
+        7 * 24 * 60 * 60 * 1000, // 7 days
+      );
+    } catch {
+      // Ignore invalid/expired refresh tokens; still clear cookies on client.
+    }
   }
 
   async updatePassword(userId: string, dto: UpdatePasswordDto) {

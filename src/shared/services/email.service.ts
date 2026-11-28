@@ -1,10 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 
 @Injectable()
 export class EmailService {
+  private readonly logger = new Logger(EmailService.name);
+
   constructor(
     private readonly mailerService: MailerService,
     // @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
@@ -12,7 +14,7 @@ export class EmailService {
 
   async sendOtpEmail(to: string, otpCode: string) {
     try {
-      const info =await this.mailerService.sendMail({
+      const info = await this.mailerService.sendMail({
         to,
         subject: 'Password Reset - Job Search Verification Code',
         html: `
@@ -43,9 +45,11 @@ export class EmailService {
           </div>
         `,
       });
+      this.logger.log(`OTP email sent to ${to}: ${info.messageId}`);
       // await this.cacheManager.set(`pass-${to}`, otpCode);
     } catch (error) {
-      console.error('Error sending email:', error);
+      const stack = error instanceof Error ? error.stack : undefined;
+      this.logger.error(`Error sending email to ${to}`, stack);
       throw error;
     }
   }

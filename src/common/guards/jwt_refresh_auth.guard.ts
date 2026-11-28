@@ -39,20 +39,19 @@ export class JwtRefreshGuard implements CanActivate {
         // Access token is expired; try to refresh with the refresh token
         try {
           const newTokens = await this.authService.refreshTokens(refreshToken);
-          const isProd = process.env.NODE_ENV === 'production';
           // Set new access and refresh tokens in cookies with expiration dates
           response.cookie("accessToken", newTokens.accessToken, {
             httpOnly: true,
-            secure: isProd,
-            sameSite: "none",
-            maxAge: 604800000, // 7 days in milliseconds
+            secure: true,
+            sameSite: "lax",
+            maxAge: 15 * 60 * 1000, // 15 minutes
           });
 
           response.cookie("refreshToken", newTokens.refreshToken, {
             httpOnly: true,
-            secure: isProd,
-            sameSite: "none",
-            maxAge: 60 * 24 * 60 * 60 * 1000, // 2 months in milliseconds
+            secure: true,
+            sameSite: "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
           });
           // IMPORTANT: Attach the new access token to the request object, so JwtAuthGuard can read it
           request.cookies["accessToken"] = newTokens.accessToken;

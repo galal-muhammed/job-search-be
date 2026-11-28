@@ -17,7 +17,7 @@ import { ApplicationStatus } from './enum/applicationStatus.enum.js';
 import { Job, JobDocument } from '../job/schema/job.schema.js';
 import { Company, CompanyDocument } from '../company/schema/company.schema.js';
 
-import { CloudinaryService } from '../../shared/services/cloudinary.service.js';
+import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
 
 // NOTE: Do NOT import `Express` from 'express' here.
 // `Express.Multer.File` comes from the global namespace added by @types/multer.
@@ -34,7 +34,7 @@ export class ApplicationService {
     @InjectModel(Company.name)
     private companyModel: Model<CompanyDocument>,
 
-    private cloudinaryService: CloudinaryService,
+    private storageService: SupabaseStorageService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -96,8 +96,8 @@ export class ApplicationService {
       throw new BadRequestException('Resume must be a PDF');
     }
 
-    // Upload resume to Cloudinary
-    const resume = await this.cloudinaryService.uploadPdf(file.buffer);
+    // Upload resume to Supabase Storage
+    const resume = await this.storageService.uploadPdf(file.buffer);
 
     try {
       // status defaults to Pending in the schema
@@ -109,8 +109,8 @@ export class ApplicationService {
         resume,
       });
     } catch (error: any) {
-      // Don't leave an orphaned resume in Cloudinary if saving fails
-      await this.cloudinaryService.deleteFile(resume.publicId);
+      // Don't leave an orphaned resume in Supabase if saving fails
+      await this.storageService.deleteFile(resume.path);
 
       // Unique index { jobId, userId }: two simultaneous requests can pass the
       // findOne check above, so the database is the final guard
@@ -174,8 +174,8 @@ export class ApplicationService {
       );
     }
 
-    // Delete resume from Cloudinary
-    await this.cloudinaryService.deleteFile(application.resume.publicId);
+    // Delete resume from Supabase
+    await this.storageService.deleteFile(application.resume.path);
 
     return this.applicationModel.findByIdAndDelete(id);
   }

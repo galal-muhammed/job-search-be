@@ -9,12 +9,12 @@ export class JwtService {
   async generateAccessToken(info: IUser): Promise<any> {
     const id: string = info._id.toString();
     const payload: object = { sub: id, email: info.email, role: info.role };
-    return this.jwtService.sign(payload, { expiresIn: "1h" });
+    return this.jwtService.sign(payload, { expiresIn: "15m" });
   }
 
   async generateRefreshToken(info: IUser): Promise<any> {
     const payload: object = { sub: info._id, role: info.role };
-    return this.jwtService.sign(payload, { expiresIn: "60d" });
+    return this.jwtService.sign(payload, { expiresIn: "7d" });
   }
 
   async verifyToken(token: string): Promise<any> {
@@ -29,15 +29,29 @@ export class JwtService {
     res.cookie("accessToken", accessToken, {
       httpOnly: true,
       secure: true,
-      sameSite: "none",
-      maxAge: 604800000, // 7 days
+      sameSite: "lax",
+      maxAge: 15 * 60 * 1000, // 15 minutes
     });
 
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
       secure: true,
-      sameSite: "none",
-      maxAge: 60 * 24 * 60 * 60 * 1000, // 2 months
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+  }
+
+  clearAuthCookies(res: Response) {
+    res.clearCookie('accessToken', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+    });
+
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
     });
   }
 }

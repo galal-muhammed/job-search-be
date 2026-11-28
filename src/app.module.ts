@@ -1,10 +1,9 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './modules/user/user.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ResponseInterceptor } from './common/Interceptors/response.interceptor.js';
 import { APP_INTERCEPTOR } from '@nestjs/core';
-import { JwtService } from '@/modules/jwt/jwt.service.js';
 import { JwtModule } from '@/modules/jwt/jwt.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailerModule } from '@nestjs-modules/mailer';
@@ -12,6 +11,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { CompanyModule } from './modules/company/company.module.js';
 import { JobModule } from './modules/job/job.module.js';
 import { ApplicationModule } from './modules/application/application.module.js';
+import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
 
 @Module({
   imports: [
@@ -55,4 +55,8 @@ import { ApplicationModule } from './modules/application/application.module.js';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(LoggerMiddleware).forRoutes('*');
+  }
+}

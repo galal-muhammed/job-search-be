@@ -46,7 +46,7 @@ export class Application {
         type: String,
         required: true,
       },
-      publicId: {
+      path: {
         type: String,
         required: true,
       },
@@ -54,7 +54,7 @@ export class Application {
   })
   resume: {
     url: string;
-    publicId: string;
+    path: string;
   };
 }
 

@@ -1,6 +1,21 @@
-import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Res, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { SignUpDto } from './dto/signUp.dto.js';
 import { ResponseMessage } from '../../common/decorators/responseMessage.decorator.js';
@@ -24,7 +39,10 @@ export class AuthController {
   @Post('signup')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiResponse({ status: 201, description: 'User created successfully' })
-  @ApiResponse({ status: 409, description: 'Email or mobile number already exists' })
+  @ApiResponse({
+    status: 409,
+    description: 'Email or mobile number already exists',
+  })
   @ResponseMessage('User created successfully')
   signUp(@Body() userData: SignUpDto) {
     return this.authService.signUp(userData);
@@ -40,15 +58,12 @@ export class AuthController {
     @Body() userData: SignInDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.signIn(userData);
+    const { accessToken, refreshToken, user } =
+      await this.authService.signIn(userData);
 
-    this.jwtService.setAuthCookies(
-      res,
-      result.accessToken,
-      result.refreshToken,
-    );
+    this.jwtService.setAuthCookies(res, accessToken, refreshToken);
 
-    return result;
+    return { user };
   }
 
   @Patch('update-password')
@@ -56,7 +71,10 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update the authenticated user password' })
   @ApiResponse({ status: 200, description: 'Password updated successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized or old password incorrect' })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized or old password incorrect',
+  })
   @ResponseMessage('Password updated successfully')
   updatePassword(
     @CurrentUser('sub') userId: string,
@@ -93,5 +111,27 @@ export class AuthController {
   async resetPassword(@Body() resetPasswordDto: ResetPassDto) {
     await this.authService.isOtpVerified(resetPasswordDto.email);
     await this.authService.resetPassword(resetPasswordDto);
+  }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Log out the current user' })
+  @ApiResponse({ status: 200, description: 'Logged out successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ResponseMessage('Logged out successfully')
+  async logout(
+    @CurrentUser('sub') userId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = req.cookies['refreshToken'];
+
+    if (refreshToken) {
+      await this.authService.logout(userId, refreshToken);
+    }
+
+    this.jwtService.clearAuthCookies(res);
   }
 }

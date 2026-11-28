@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { EmailService } from './services/email.service.js';
-import { CloudinaryService } from './services/cloudinary.service.js';
+import { SupabaseStorageService } from './services/supabase-storage.service.js';
 
 @Module({
-  providers: [EmailService,CloudinaryService],
-  exports: [EmailService,CloudinaryService],
+  providers: [EmailService, SupabaseStorageService],
+  exports: [EmailService, SupabaseStorageService],
 })
 export class SharedModule {}
