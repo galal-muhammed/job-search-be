@@ -154,14 +154,3 @@ npm run lint         # Run linter
 npm run format       # Format code with Prettier
 ```
 
-## Deployment Notes
-
-- Set `NODE_ENV=production`.
-- Use HTTPS in production (cookies require `secure: true`).
-- Replace the in-memory cache with Redis for refresh-token blacklist and OTPs before scaling horizontally.
-- Use a managed MongoDB service.
-- Provision a Supabase project for resume storage.
-
-## License
-
-UNLICENSED
