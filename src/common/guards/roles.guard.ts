@@ -4,9 +4,9 @@ import {
   ForbiddenException,
   Injectable,
   UnauthorizedException,
-} from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
-import { Role } from "@/modules/user/enum/role.enum.js";
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Role } from '@/modules/user/enum/role.enum.js';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -14,7 +14,7 @@ export class RolesGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const roles: Role[] = this.reflector.get<Role[]>(
-      "roles",
+      'roles',
       context.getHandler(),
     );
     if (!roles) return true;
@@ -23,12 +23,12 @@ export class RolesGuard implements CanActivate {
     const userRole = req.user?.role;
 
     if (!userRole) {
-      throw new UnauthorizedException("User not authenticated");
+      throw new UnauthorizedException('User not authenticated');
     }
 
     const hasRole = roles.some((role) => role === userRole);
     if (!hasRole) {
-      throw new ForbiddenException("Forbidden resource");
+      throw new ForbiddenException('Forbidden resource');
     }
 
     return true;

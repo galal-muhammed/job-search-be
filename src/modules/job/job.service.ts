@@ -91,9 +91,9 @@ export class JobService {
       throw new NotFoundException('Company not found');
     }
 
-    
-
-    const jobs = await this.jobModel.find({ companyId: company._id.toString() });
+    const jobs = await this.jobModel.find({
+      companyId: company._id.toString(),
+    });
 
     return jobs;
   }

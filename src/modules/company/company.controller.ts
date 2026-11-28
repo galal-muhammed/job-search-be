@@ -9,7 +9,14 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CompanyService } from './company.service.js';
 import { JwtAuthGuard } from '../../common/guards/jwtAuth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
@@ -33,7 +40,10 @@ export class CompanyController {
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Create a new company (Company HR only)' })
   @ApiResponse({ status: 201, description: 'Company created successfully' })
-  @ApiResponse({ status: 403, description: 'Forbidden - requires Company_HR role' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - requires Company_HR role',
+  })
   @ResponseMessage('Company created successfully')
   create(@CurrentUser('sub') userId: string, @Body() dto: CreateCompanyDto) {
     return this.companyService.create(userId, dto);
@@ -44,7 +54,10 @@ export class CompanyController {
   @Roles([Role.Company_HR, Role.User])
   @ApiOperation({ summary: 'Search companies by name' })
   @ApiQuery({ name: 'name', required: true, example: 'Acme' })
-  @ApiResponse({ status: 200, description: 'Search results retrieved successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Search results retrieved successfully',
+  })
   @ResponseMessage('Search results retrieved successfully')
   search(@Query() query: SearchCompanyQueryDto) {
     return this.companyService.searchByName(query.name);
@@ -54,7 +67,10 @@ export class CompanyController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Get companies owned by the current HR' })
-  @ApiResponse({ status: 200, description: 'Your companies retrieved successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Your companies retrieved successfully',
+  })
   @ResponseMessage('Your companies retrieved successfully')
   findMyCompanies(@CurrentUser('sub') userId: string) {
     return this.companyService.findMyCompanies(userId);
@@ -64,8 +80,15 @@ export class CompanyController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Get company by ID' })
-  @ApiParam({ name: 'id', description: 'Company ID', example: '507f1f77bcf86cd799439011' })
-  @ApiResponse({ status: 200, description: 'Company data retrieved successfully' })
+  @ApiParam({
+    name: 'id',
+    description: 'Company ID',
+    example: '507f1f77bcf86cd799439011',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Company data retrieved successfully',
+  })
   @ApiResponse({ status: 404, description: 'Company not found' })
   @ResponseMessage('Company data retrieved successfully')
   findOne(@Param('id', ParseObjectIdPipe) id: string) {
@@ -76,7 +99,11 @@ export class CompanyController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Update a company' })
-  @ApiParam({ name: 'id', description: 'Company ID', example: '507f1f77bcf86cd799439011' })
+  @ApiParam({
+    name: 'id',
+    description: 'Company ID',
+    example: '507f1f77bcf86cd799439011',
+  })
   @ApiResponse({ status: 200, description: 'Company updated successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Company updated successfully')
@@ -92,11 +119,18 @@ export class CompanyController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Delete a company' })
-  @ApiParam({ name: 'id', description: 'Company ID', example: '507f1f77bcf86cd799439011' })
+  @ApiParam({
+    name: 'id',
+    description: 'Company ID',
+    example: '507f1f77bcf86cd799439011',
+  })
   @ApiResponse({ status: 200, description: 'Company deleted successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - not the company HR' })
   @ResponseMessage('Company deleted successfully')
-  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentUser('sub') userId: string) {
+  remove(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser('sub') userId: string,
+  ) {
     return this.companyService.remove(id, userId);
   }
 }

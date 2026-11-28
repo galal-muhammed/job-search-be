@@ -9,7 +9,14 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JobService } from './job.service.js';
 import { CreateJobDto } from './dto/createJob.dto.js';
 import { UpdateJobDto } from './dto/updateJob.dto.js';
@@ -34,7 +41,10 @@ export class JobController {
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Create a new job (Company HR only)' })
   @ApiResponse({ status: 201, description: 'Job created successfully' })
-  @ApiResponse({ status: 403, description: 'Forbidden - requires Company_HR role' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - requires Company_HR role',
+  })
   @ResponseMessage('Job created successfully')
   create(@CurrentUser('sub') userId: string, @Body() dto: CreateJobDto) {
     return this.jobService.create(userId, dto);
@@ -43,8 +53,13 @@ export class JobController {
   @Get('filter')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.User, Role.Company_HR])
-  @ApiOperation({ summary: 'Filter jobs by location, time, seniority, title, or skills' })
-  @ApiResponse({ status: 200, description: 'Filtered jobs retrieved successfully' })
+  @ApiOperation({
+    summary: 'Filter jobs by location, time, seniority, title, or skills',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Filtered jobs retrieved successfully',
+  })
   @ResponseMessage('Filtered jobs retrieved successfully')
   filter(@Query() filters: FilterJobsDto) {
     return this.jobService.filter(filters);
@@ -55,7 +70,10 @@ export class JobController {
   @Roles([Role.User, Role.Company_HR])
   @ApiOperation({ summary: 'Get jobs by company name' })
   @ApiQuery({ name: 'companyName', required: true, example: 'Acme' })
-  @ApiResponse({ status: 200, description: 'Company jobs retrieved successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Company jobs retrieved successfully',
+  })
   @ResponseMessage('Company jobs retrieved successfully')
   findByCompany(@Query() query: JobByCompanyQueryDto) {
     return this.jobService.findByCompanyName(query.companyName);
@@ -75,7 +93,11 @@ export class JobController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Update a job' })
-  @ApiParam({ name: 'id', description: 'Job ID', example: '507f1f77bcf86cd799439011' })
+  @ApiParam({
+    name: 'id',
+    description: 'Job ID',
+    example: '507f1f77bcf86cd799439011',
+  })
   @ApiResponse({ status: 200, description: 'Job updated successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - not the job owner' })
   @ResponseMessage('Job updated successfully')
@@ -91,11 +113,18 @@ export class JobController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Delete a job' })
-  @ApiParam({ name: 'id', description: 'Job ID', example: '507f1f77bcf86cd799439011' })
+  @ApiParam({
+    name: 'id',
+    description: 'Job ID',
+    example: '507f1f77bcf86cd799439011',
+  })
   @ApiResponse({ status: 200, description: 'Job deleted successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - not the job owner' })
   @ResponseMessage('Job deleted successfully')
-  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentUser('sub') userId: string) {
+  remove(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser('sub') userId: string,
+  ) {
     return this.jobService.remove(id, userId);
   }
 }

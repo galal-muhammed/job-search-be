@@ -8,7 +8,14 @@ import {
   Query,
   Param,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserService } from './user.service.js';
 import { JwtAuthGuard } from '../../common/guards/jwtAuth.guard.js';
 import { ResponseMessage } from '../../common/decorators/responseMessage.decorator.js';
@@ -34,7 +41,10 @@ export class UserController {
   @Patch('me')
   @ApiOperation({ summary: 'Update current user account' })
   @ApiResponse({ status: 200, description: 'Account updated successfully' })
-  @ApiResponse({ status: 409, description: 'Email or mobile number already exists' })
+  @ApiResponse({
+    status: 409,
+    description: 'Email or mobile number already exists',
+  })
   @ResponseMessage('Account updated successfully')
   updateOwnAccount(
     @CurrentUser('sub') userId: string,
@@ -53,7 +63,11 @@ export class UserController {
 
   @Get('by-recovery-email')
   @ApiOperation({ summary: 'Find accounts by recovery email' })
-  @ApiQuery({ name: 'recoveryEmail', required: true, example: 'recovery@example.com' })
+  @ApiQuery({
+    name: 'recoveryEmail',
+    required: true,
+    example: 'recovery@example.com',
+  })
   @ApiResponse({ status: 200, description: 'Accounts retrieved successfully' })
   @ResponseMessage('Accounts retrieved successfully')
   getByRecoveryEmail(@Query('recoveryEmail') recoveryEmail: string) {
@@ -62,7 +76,11 @@ export class UserController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get public profile of a user' })
-  @ApiParam({ name: 'id', description: 'User ID', example: '507f1f77bcf86cd799439011' })
+  @ApiParam({
+    name: 'id',
+    description: 'User ID',
+    example: '507f1f77bcf86cd799439011',
+  })
   @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ResponseMessage('Profile retrieved successfully')

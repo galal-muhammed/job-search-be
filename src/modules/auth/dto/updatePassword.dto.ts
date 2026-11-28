@@ -11,7 +11,7 @@ export class UpdatePasswordDto {
   @IsNotEmpty()
   oldPassword: string;
 
-  @ApiProperty({ example: 'NewPass123!', minLength: 8,maxLength:32 })
+  @ApiProperty({ example: 'NewPass123!', minLength: 8, maxLength: 32 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(32, { message: 'Password must be at most 32 characters long' })

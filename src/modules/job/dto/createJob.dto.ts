@@ -37,7 +37,10 @@ export class CreateJobDto {
   @IsNotEmpty()
   jobDescription: string;
 
-  @ApiProperty({ example: ['Node.js', 'TypeScript', 'MongoDB'], type: [String] })
+  @ApiProperty({
+    example: ['Node.js', 'TypeScript', 'MongoDB'],
+    type: [String],
+  })
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })

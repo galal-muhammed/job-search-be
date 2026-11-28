@@ -1,4 +1,4 @@
-import * as bcrypt from "bcrypt";
+import * as bcrypt from 'bcrypt';
 
 const saltNumber: number = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;
 

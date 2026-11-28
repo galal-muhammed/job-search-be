@@ -47,7 +47,9 @@ export class CompanyService {
       throw new NotFoundException('Company not found');
     }
 
-    const jobs = await this.jobModel.find({ companyId: company._id.toString() });
+    const jobs = await this.jobModel.find({
+      companyId: company._id.toString(),
+    });
 
     return {
       ...company.toObject(),
@@ -130,7 +132,9 @@ export class CompanyService {
     // Delete the company
     await this.companyModel.findByIdAndDelete(id);
 
-    return { message: 'Company and related jobs/applications deleted successfully' };
+    return {
+      message: 'Company and related jobs/applications deleted successfully',
+    };
   }
 
   async searchByName(name: string) {

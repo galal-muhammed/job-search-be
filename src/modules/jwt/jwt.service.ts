@@ -30,10 +30,13 @@ export class JwtService {
   ) {
     this.accessSecret = this.configService.get<string>('JWT_ACCESS_SECRET')!;
     this.refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET')!;
-    this.isProduction = this.configService.get<string>('NODE_ENV') === 'production';
+    this.isProduction =
+      this.configService.get<string>('NODE_ENV') === 'production';
 
     if (!this.accessSecret || !this.refreshSecret) {
-      throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured');
+      throw new Error(
+        'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured',
+      );
     }
   }
 

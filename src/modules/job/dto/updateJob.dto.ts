@@ -31,19 +31,27 @@ export class UpdateJobDto {
   @IsOptional()
   seniorityLevel?: SeniorityLevel;
 
-  @ApiPropertyOptional({ example: 'We are looking for a skilled backend engineer...' })
+  @ApiPropertyOptional({
+    example: 'We are looking for a skilled backend engineer...',
+  })
   @IsString()
   @IsOptional()
   jobDescription?: string;
 
-  @ApiPropertyOptional({ example: ['Node.js', 'TypeScript', 'MongoDB'], type: [String] })
+  @ApiPropertyOptional({
+    example: ['Node.js', 'TypeScript', 'MongoDB'],
+    type: [String],
+  })
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })
   @IsOptional()
   technicalSkills?: string[];
 
-  @ApiPropertyOptional({ example: ['Communication', 'Teamwork'], type: [String] })
+  @ApiPropertyOptional({
+    example: ['Communication', 'Teamwork'],
+    type: [String],
+  })
   @IsArray()
   @IsString({ each: true })
   @IsOptional()

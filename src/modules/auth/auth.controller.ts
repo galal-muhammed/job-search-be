@@ -141,10 +141,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Log out the current user' })
   @ApiResponse({ status: 200, description: 'Logged out successfully' })
   @ResponseMessage('Logged out successfully')
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = req.cookies['refreshToken'];
 
     if (refreshToken) {

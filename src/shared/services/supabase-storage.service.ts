@@ -11,11 +11,16 @@ export class SupabaseStorageService {
 
   constructor(private readonly configService: ConfigService) {
     const supabaseUrl = this.configService.get<string>('SUPABASE_URL');
-    const supabaseKey = this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY');
-    this.bucketName = this.configService.get<string>('SUPABASE_BUCKET_NAME') ?? 'resumes';
+    const supabaseKey = this.configService.get<string>(
+      'SUPABASE_SERVICE_ROLE_KEY',
+    );
+    this.bucketName =
+      this.configService.get<string>('SUPABASE_BUCKET_NAME') ?? 'resumes';
 
     if (!supabaseUrl || !supabaseKey) {
-      throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured');
+      throw new Error(
+        'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured',
+      );
     }
 
     this.supabase = createClient(supabaseUrl, supabaseKey);
@@ -52,7 +57,10 @@ export class SupabaseStorageService {
       .remove([path]);
 
     if (error) {
-      this.logger.error(`Failed to delete file ${path} from Supabase`, error.stack);
+      this.logger.error(
+        `Failed to delete file ${path} from Supabase`,
+        error.stack,
+      );
       throw new Error(`Supabase delete failed: ${error.message}`);
     }
   }
