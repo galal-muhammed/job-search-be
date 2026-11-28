@@ -15,7 +15,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiExcludeEndpoint,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -51,7 +52,38 @@ export class ApplicationController {
       limits: { fileSize: 5 * 1024 * 1024 },
     }),
   )
-  @ApiExcludeEndpoint()
+  @ApiOperation({ summary: 'Apply to a job with a PDF resume' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    description: 'Job application data and PDF resume',
+    schema: {
+      type: 'object',
+      properties: {
+        jobId: {
+          type: 'string',
+          example: '507f1f77bcf86cd799439011',
+        },
+        userTechSkills: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['Node.js', 'TypeScript'],
+        },
+        userSoftSkills: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['Communication', 'Teamwork'],
+        },
+        resume: {
+          type: 'string',
+          format: 'binary',
+          description: 'PDF resume file (max 5MB)',
+        },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Application submitted successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid input or file' })
+  @ApiResponse({ status: 409, description: 'Already applied to this job' })
   @ResponseMessage('Application submitted successfully')
   create(
     @CurrentUser('sub') userId: string,
