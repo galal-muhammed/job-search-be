@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsEnum,
   IsArray,
+  IsMongoId,
   ArrayMinSize,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
@@ -48,7 +49,7 @@ export class CreateJobDto {
   softSkills: string[];
 
   @ApiProperty({ example: '507f1f77bcf86cd799439011' })
-  @IsString()
+  @IsMongoId()
   @IsNotEmpty()
   companyId: string;
 }

@@ -11,7 +11,7 @@ export class RefreshToken {
   @Prop({ required: true, unique: true, index: true })
   jti: string;
 
-  @Prop({ required: true, type: Date, expires: 0 })
+  @Prop({ required: true, type: Date })
   expiresAt: Date;
 }
 

@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../../common/guards/jwtAuth.guard.js';
 import { ResponseMessage } from '../../common/decorators/responseMessage.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe.js';
 
 @ApiTags('User')
 @ApiBearerAuth()
@@ -65,7 +66,7 @@ export class UserController {
   @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ResponseMessage('Profile retrieved successfully')
-  getProfile(@Param('id') userId: string) {
+  getProfile(@Param('id', ParseObjectIdPipe) userId: string) {
     return this.userService.getPublicProfile(userId);
   }
 }

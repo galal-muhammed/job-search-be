@@ -10,7 +10,7 @@ export class ResetPassDto {
   @IsEmail({allow_display_name: true},{message: "Please enter a valid email address"})
   email: string;
 
-  @ApiProperty({ example: 'NewPass123!', minLength: 8 })
+  @ApiProperty({ example: 'NewPass123!', minLength: 8,maxLength:32 })
   @IsNotEmpty({message: "Password is required"})
   @IsString({message: "Password must be a string"})
   @Matches(PASSWORD_REGEX, { message: PASSWORD_MESSAGE })
