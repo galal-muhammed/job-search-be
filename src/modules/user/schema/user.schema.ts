@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import * as mongoose from 'mongoose';
 import { Role } from '../enum/role.enum.js';
 import { Status } from '../enum/status.enum.js';
 

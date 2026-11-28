@@ -6,13 +6,19 @@ import {
 import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from './schema/user.schema.js';
-import { checkEmail } from '../../common/utils/email.util.js';
-import { checkPhone } from '../../common/utils/phone.util.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { Company } from '../company/schema/company.schema.js';
+import { Job } from '../job/schema/job.schema.js';
+import { Application } from '../application/schema/application.schema.js';
 
 @Injectable()
 export class UserService {
-  constructor(@InjectModel(User.name) private userModel: Model<User>) {}
+  constructor(
+    @InjectModel(User.name) private userModel: Model<User>,
+    @InjectModel(Company.name) private companyModel: Model<Company>,
+    @InjectModel(Job.name) private jobModel: Model<Job>,
+    @InjectModel(Application.name) private applicationModel: Model<Application>,
+  ) {}
 
   async findOne(id: string) {
     const user = await this.userModel.findById(id);
@@ -21,6 +27,7 @@ export class UserService {
     }
     return user;
   }
+
   async update(id: string, updateUserDto: UpdateUserDto) {
     if (updateUserDto.email) {
       const emailTaken = await this.userModel.findOne({
@@ -51,12 +58,41 @@ export class UserService {
 
     return updated;
   }
+
   async remove(id: string) {
-    const deleted = await this.userModel.findByIdAndDelete(id);
-    if (!deleted) {
+    const user = await this.userModel.findById(id);
+    if (!user) {
       throw new NotFoundException('User not found');
     }
-    return deleted;
+
+    // Delete applications submitted by this user
+    await this.applicationModel.deleteMany({ userId: id });
+
+    // Find companies owned by this user
+    const companies = await this.companyModel.find({ companyHR: id });
+    const companyIds = companies.map((c) => c._id.toString());
+
+    if (companyIds.length > 0) {
+      // Find jobs owned by those companies
+      const jobs = await this.jobModel.find({ companyId: { $in: companyIds } });
+      const jobIds = jobs.map((j) => j._id.toString());
+
+      if (jobIds.length > 0) {
+        // Delete applications for those jobs
+        await this.applicationModel.deleteMany({ jobId: { $in: jobIds } });
+
+        // Delete jobs
+        await this.jobModel.deleteMany({ companyId: { $in: companyIds } });
+      }
+
+      // Delete companies
+      await this.companyModel.deleteMany({ companyHR: id });
+    }
+
+    // Delete the user
+    await this.userModel.findByIdAndDelete(id);
+
+    return { message: 'Account and related data deleted successfully' };
   }
 
   async findByRecoveryEmail(recoveryEmail: string) {
@@ -66,6 +102,7 @@ export class UserService {
     }
     return users;
   }
+
   async getPublicProfile(id: string) {
     const user = await this.userModel
       .findById(id)

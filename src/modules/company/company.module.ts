@@ -5,10 +5,18 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Company, CompanySchema } from './schema/company.schema.js';
 import { JwtModule } from '../jwt/jwt.module.js';
 import { Job, JobSchema } from '../job/schema/job.schema.js';
+import {
+  Application,
+  ApplicationSchema,
+} from '../application/schema/application.schema.js';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Company.name, schema: CompanySchema },{ name: Job.name, schema: JobSchema },]),
+    MongooseModule.forFeature([
+      { name: Company.name, schema: CompanySchema },
+      { name: Job.name, schema: JobSchema },
+      { name: Application.name, schema: ApplicationSchema },
+    ]),
     JwtModule,
   ],
   controllers: [CompanyController],

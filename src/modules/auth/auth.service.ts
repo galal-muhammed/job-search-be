@@ -48,7 +48,7 @@ export class AuthService {
       ...userData,
       password: hashedPassword,
     });
-    const { password, ...userWithoutPassword } = user.toObject();
+    const { password: _password, ...userWithoutPassword } = user.toObject();
     return userWithoutPassword;
   }
 

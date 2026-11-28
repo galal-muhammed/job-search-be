@@ -10,12 +10,14 @@ import { Company, CompanyDocument } from './schema/company.schema.js';
 import { CreateCompanyDto } from './dto/createCompany.dto.js';
 import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
 import { Job, JobDocument } from '../job/schema/job.schema.js';
+import { Application } from '../application/schema/application.schema.js';
 
 @Injectable()
 export class CompanyService {
   constructor(
     @InjectModel(Company.name) private companyModel: Model<CompanyDocument>,
     @InjectModel(Job.name) private jobModel: Model<JobDocument>,
+    @InjectModel(Application.name) private applicationModel: Model<Application>,
   ) {}
 
   async create(userId: string, dto: CreateCompanyDto) {
@@ -97,7 +99,22 @@ export class CompanyService {
       throw new ForbiddenException('You do not own this company');
     }
 
-    return this.companyModel.findByIdAndDelete(id);
+    // Find jobs owned by this company
+    const jobs = await this.jobModel.find({ companyId: id });
+    const jobIds = jobs.map((j) => j._id.toString());
+
+    if (jobIds.length > 0) {
+      // Delete applications for those jobs
+      await this.applicationModel.deleteMany({ jobId: { $in: jobIds } });
+
+      // Delete jobs
+      await this.jobModel.deleteMany({ companyId: id });
+    }
+
+    // Delete the company
+    await this.companyModel.findByIdAndDelete(id);
+
+    return { message: 'Company and related jobs/applications deleted successfully' };
   }
 
   async searchByName(name: string) {
@@ -105,6 +122,7 @@ export class CompanyService {
       companyName: { $regex: name, $options: 'i' },
     });
   }
+
   async findMyCompanies(userId: string) {
     return this.companyModel.find({ companyHR: userId });
   }

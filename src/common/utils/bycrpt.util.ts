@@ -1,5 +1,5 @@
 import * as bcrypt from "bcrypt";
-import { BadRequestException, HttpStatus, UnauthorizedException } from "@nestjs/common";
+import { UnauthorizedException } from "@nestjs/common";
 
 
 const saltNumber: number = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;

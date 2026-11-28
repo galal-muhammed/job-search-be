@@ -18,7 +18,6 @@ export class CustomExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     let statusCode = 500; // Default status code
-    let message = 'Internal server error'; // Default error message
     let errorResponse: any;
 
     // If it's an HttpException, handle it differently

@@ -26,7 +26,7 @@ import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
         transport: {
           host: configService.get<string>('MAIL_HOST'),
           port: configService.get<number>('MAIL_PORT'),
-          secure: false,
+          secure: configService.get<number>('MAIL_PORT') === 465,
           auth: {
             user: configService.get<string>('MAIL_USER'),
             pass: configService.get<string>('MAIL_PASSWORD'),
