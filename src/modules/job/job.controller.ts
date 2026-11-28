@@ -14,6 +14,7 @@ import { JobService } from './job.service.js';
 import { CreateJobDto } from './dto/createJob.dto.js';
 import { UpdateJobDto } from './dto/updateJob.dto.js';
 import { FilterJobsDto } from './dto/filterJobs.dto.js';
+import { JobByCompanyQueryDto } from './dto/job-by-company.query.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwtAuth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -56,8 +57,8 @@ export class JobController {
   @ApiQuery({ name: 'companyName', required: true, example: 'Acme' })
   @ApiResponse({ status: 200, description: 'Company jobs retrieved successfully' })
   @ResponseMessage('Company jobs retrieved successfully')
-  findByCompany(@Query('companyName') companyName: string) {
-    return this.jobService.findByCompanyName(companyName);
+  findByCompany(@Query() query: JobByCompanyQueryDto) {
+    return this.jobService.findByCompanyName(query.companyName);
   }
 
   @Get()

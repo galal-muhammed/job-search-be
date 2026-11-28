@@ -20,6 +20,7 @@ import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe.js';
 import { Role } from '../user/enum/role.enum.js';
 import { CreateCompanyDto } from './dto/createCompany.dto.js';
 import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
+import { SearchCompanyQueryDto } from './dto/search-company.query.dto.js';
 
 @ApiTags('Company')
 @ApiBearerAuth()
@@ -45,8 +46,8 @@ export class CompanyController {
   @ApiQuery({ name: 'name', required: true, example: 'Acme' })
   @ApiResponse({ status: 200, description: 'Search results retrieved successfully' })
   @ResponseMessage('Search results retrieved successfully')
-  search(@Query('name') name: string) {
-    return this.companyService.searchByName(name);
+  search(@Query() query: SearchCompanyQueryDto) {
+    return this.companyService.searchByName(query.name);
   }
 
   @Get('my-companies')
