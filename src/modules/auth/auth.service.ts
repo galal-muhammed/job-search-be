@@ -100,10 +100,11 @@ export class AuthService {
     const userId = decodedToken.sub;
     const jti = decodedToken.jti;
 
-    const storedToken = await this.refreshTokenModel.findOne({ jti });
+    // Atomic rotation: find and delete the refresh token in one operation.
+    // If null is returned, the token was already used (potential reuse/theft).
+    const storedToken = await this.refreshTokenModel.findOneAndDelete({ jti });
 
     if (!storedToken) {
-      // Potential token reuse / theft: revoke all refresh tokens for this user
       await this.revokeAllUserRefreshTokens(userId);
       throw new UnauthorizedException(
         'Refresh token has been revoked. Please sign in again.',
@@ -112,9 +113,6 @@ export class AuthService {
 
     const data: IUser | null = await this.userModel.findById(userId);
     if (!data) throw new UnauthorizedException('User not found');
-
-    // Rotate: delete the used refresh token
-    await this.refreshTokenModel.deleteOne({ jti });
 
     const newAccessToken = this.jwtService.generateAccessToken(data);
     const { token: newRefreshToken, jti: newJti } =
