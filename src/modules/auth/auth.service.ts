@@ -96,18 +96,22 @@ export class AuthService {
     const data: IUser | null = await this.userModel.findById(decodedToken.sub);
     if (!data) throw new UnauthorizedException('User not found');
 
+    // Rotate: invalidate the old refresh token
+    await this.cacheManager.set(
+      `blacklist:refresh:${refreshToken}`,
+      true,
+      7 * 24 * 60 * 60 * 1000, // 7 days
+    );
+
     const newAccessToken = await this.jwtService.generateAccessToken(data);
     const newRefreshToken = await this.jwtService.generateRefreshToken(data);
 
     return { accessToken: newAccessToken, refreshToken: newRefreshToken };
   }
 
-  async logout(userId: string, refreshToken: string) {
+  async logout(refreshToken: string) {
     try {
-      const decodedToken = await this.jwtService.verifyToken(refreshToken);
-      if (decodedToken.sub !== userId) {
-        throw new UnauthorizedException('Invalid refresh token');
-      }
+      await this.jwtService.verifyToken(refreshToken);
 
       await this.cacheManager.set(
         `blacklist:refresh:${refreshToken}`,

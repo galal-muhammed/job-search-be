@@ -114,22 +114,18 @@ export class AuthController {
   }
 
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Log out the current user' })
   @ApiResponse({ status: 200, description: 'Logged out successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ResponseMessage('Logged out successfully')
   async logout(
-    @CurrentUser('sub') userId: string,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     const refreshToken = req.cookies['refreshToken'];
 
     if (refreshToken) {
-      await this.authService.logout(userId, refreshToken);
+      await this.authService.logout(refreshToken);
     }
 
     this.jwtService.clearAuthCookies(res);

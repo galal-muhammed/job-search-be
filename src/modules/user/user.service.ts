@@ -48,7 +48,18 @@ export class UserService {
         throw new ConflictException('Mobile number already in use');
       }
     }
-    const updated = await this.userModel.findByIdAndUpdate(id, updateUserDto, {
+    const updateData: Record<string, any> = { ...updateUserDto };
+
+    if (updateUserDto.firstName || updateUserDto.lastName) {
+      const user = await this.userModel.findById(id);
+      if (user) {
+        const firstName = updateUserDto.firstName ?? user.firstName;
+        const lastName = updateUserDto.lastName ?? user.lastName;
+        updateData.userName = `${firstName} ${lastName}`;
+      }
+    }
+
+    const updated = await this.userModel.findByIdAndUpdate(id, updateData, {
       returnDocument: 'after',
     });
 

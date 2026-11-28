@@ -10,12 +10,20 @@ import { Company, CompanyDocument } from '../company/schema/company.schema.js';
 import { CreateJobDto } from './dto/createJob.dto.js';
 import { UpdateJobDto } from './dto/updateJob.dto.js';
 import { FilterJobsDto } from './dto/filterJobs.dto.js';
+import {
+  Application,
+  ApplicationDocument,
+} from '../application/schema/application.schema.js';
+import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
 
 @Injectable()
 export class JobService {
   constructor(
     @InjectModel(Job.name) private jobModel: Model<JobDocument>,
+    @InjectModel(Application.name)
+    private applicationModel: Model<ApplicationDocument>,
     @InjectModel(Company.name) private companyModel: Model<CompanyDocument>,
+    private readonly storageService: SupabaseStorageService,
   ) {}
 
   async create(userId: string, dto: CreateJobDto) {
@@ -54,6 +62,19 @@ export class JobService {
       throw new ForbiddenException('You do not own this job');
     }
 
+    // Delete resume files from Supabase before deleting applications
+    const applications = await this.applicationModel.find({ jobId: job._id });
+    for (const application of applications) {
+      try {
+        await this.storageService.deleteFile(application.resume.path);
+      } catch {
+        // Ignore Supabase delete errors to avoid blocking job deletion.
+        // The database record is still removed.
+      }
+    }
+
+    // Delete applications and then the job
+    await this.applicationModel.deleteMany({ jobId: job._id });
     return this.jobModel.findByIdAndDelete(id);
   }
 

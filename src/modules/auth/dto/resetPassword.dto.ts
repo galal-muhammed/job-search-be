@@ -9,7 +9,7 @@ export class ResetPassDto {
   @ApiProperty({ example: 'NewPass123!', minLength: 8 })
   @IsNotEmpty({message: "Password is required"})
   @IsString({message: "Password must be a string"})
-  @Matches(/^.{8,}$/, {
+  @Matches(/^(?=.*[A-Z])(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/, {
     message: 'Password must be at least 8 characters long, include at least one uppercase letter, and one symbol',
   })
   password: string;
