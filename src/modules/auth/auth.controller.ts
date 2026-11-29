@@ -28,6 +28,7 @@ import { UpdatePasswordDto } from './dto/updatePassword.dto.js';
 import { ForgotPasswordDto } from './dto/forgetPassword.dto.js';
 import { VerifyOtpDto } from './dto/verifyOtp.dto.js';
 import { ResetPassDto } from './dto/resetPassword.dto.js';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -38,6 +39,7 @@ export class AuthController {
   ) {}
 
   @Post('signup')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Register a new user' })
   @ApiResponse({ status: 201, description: 'User created successfully' })
   @ApiResponse({
@@ -50,6 +52,7 @@ export class AuthController {
   }
 
   @Post('signin')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in a user and set auth cookies' })
   @ApiResponse({ status: 200, description: 'Signed in successfully' })
@@ -85,6 +88,7 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request a password reset OTP' })
   @ApiResponse({ status: 200, description: 'OTP sent to your email' })
@@ -94,6 +98,7 @@ export class AuthController {
   }
 
   @Post('verify-otp')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify the password reset OTP' })
   @ApiResponse({ status: 200, description: 'OTP verified successfully' })
@@ -104,6 +109,7 @@ export class AuthController {
   }
 
   @Post('password-reset')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset password after OTP verification' })
   @ApiResponse({ status: 200, description: 'Password reset successfully' })

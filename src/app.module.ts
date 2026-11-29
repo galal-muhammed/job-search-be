@@ -3,7 +3,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './modules/user/user.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ResponseInterceptor } from './common/Interceptors/response.interceptor.js';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD,APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { JwtModule } from '@/modules/jwt/jwt.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailerModule } from '@nestjs-modules/mailer';
@@ -18,6 +19,7 @@ import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     MongooseModule.forRoot(process.env.MONGODB_URI as string),
     MailerModule.forRootAsync({
       imports: [ConfigModule],
@@ -52,6 +54,10 @@ import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
   ],
 })

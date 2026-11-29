@@ -153,6 +153,7 @@ export class AuthService {
     if (user) {
       const otp = generateOtp();
       await this.cacheManager.set(`password-reset-otp:${email}`, otp, 300000);
+      await this.cacheManager.del(`password-reset-otp-attempts:${email}`);
       await this.emailService.sendOtpEmail(email, otp);
     }
   }
@@ -165,9 +166,29 @@ export class AuthService {
       throw new BadRequestException('OTP expired or not found');
     }
     if (storedOtp !== otp) {
-      throw new BadRequestException('Invalid OTP');
+      const attemptsKey = `password-reset-otp-attempts:${email}`;
+      const currentAttempts = Number(
+        (await this.cacheManager.get<number>(attemptsKey)) ?? 0,
+      );
+      const newAttempts = currentAttempts + 1;
+      const maxAttempts = 3;
+
+      if (newAttempts >= maxAttempts) {
+        await this.cacheManager.del(`password-reset-otp:${email}`);
+        await this.cacheManager.del(attemptsKey);
+        throw new BadRequestException(
+          'OTP has been invalidated after 3 failed attempts. Please request a new OTP.',
+        );
+      }
+
+      await this.cacheManager.set(attemptsKey, newAttempts, 300000);
+      const remaining = maxAttempts - newAttempts;
+      throw new BadRequestException(
+        `Invalid OTP. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+      );
     }
     await this.cacheManager.del(`password-reset-otp:${email}`);
+    await this.cacheManager.del(`password-reset-otp-attempts:${email}`);
     await this.cacheManager.set(`otp-verified-${email}`, true, 10 * 60 * 1000);
   }
 
