@@ -14,6 +14,7 @@ A NestJS backend for a job search platform. Users can apply to jobs with a PDF r
 - Password reset via email OTP
 - Swagger API documentation
 - Request and exception logging
+- Unit tests for authentication, JWT, guards, and role-based access control
 
 ## Tech Stack
 
@@ -195,6 +196,29 @@ npm run test:e2e     # Run end-to-end tests
 npm run lint         # Run linter
 npm run format       # Format code with Prettier
 ```
+
+## Testing
+
+Run unit tests:
+
+```bash
+npm run test
+```
+
+Run tests in watch mode:
+
+```bash
+npm run test:watch
+```
+
+### Unit test coverage
+
+The project includes unit tests for:
+
+- JWT token generation and verification (`src/modules/jwt/jwt.service.spec.ts`)
+- Authentication logic including refresh-token rotation, reuse detection, and OTP trial counters (`src/modules/auth/auth.service.spec.ts`)
+- Access-token guard validation (`src/common/guards/jwtAuth.guard.spec.ts`)
+- Role-based access control (`src/common/guards/roles.guard.spec.ts`)
 
 ## Deployment Notes
 
