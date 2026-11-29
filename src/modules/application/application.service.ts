@@ -138,6 +138,7 @@ export class ApplicationService {
     const [data, total] = await Promise.all([
       this.applicationModel
         .find({ userId })
+        .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate({

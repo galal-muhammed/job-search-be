@@ -92,7 +92,7 @@ export class JobService {
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
-      this.jobModel.find().skip(skip).limit(limit).populate('companyId').exec(),
+      this.jobModel.find().sort({ _id: -1 }).skip(skip).limit(limit).populate('companyId').exec(),
       this.jobModel.countDocuments(),
     ]);
 
@@ -119,6 +119,7 @@ export class JobService {
     const [data, total] = await Promise.all([
       this.jobModel
         .find({ companyId: company._id.toString() })
+        .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
         .exec(),
@@ -156,6 +157,7 @@ export class JobService {
     const [data, total] = await Promise.all([
       this.jobModel
         .find(query)
+        .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate('companyId')
