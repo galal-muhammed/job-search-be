@@ -20,7 +20,7 @@ import {
 import { JobService } from './job.service.js';
 import { CreateJobDto } from './dto/createJob.dto.js';
 import { UpdateJobDto } from './dto/updateJob.dto.js';
-import { FilterJobsDto } from './dto/filterJobs.dto.js';
+import { FilterJobsQueryDto } from './dto/filter-jobs.query.dto.js';
 import { JobByCompanyQueryDto } from './dto/job-by-company.query.dto.js';
 import { PaginationDto } from '../../common/dto/pagination.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwtAuth.guard.js';
@@ -57,34 +57,28 @@ export class JobController {
   @ApiOperation({
     summary: 'Filter jobs by location, time, seniority, title, or skills',
   })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ type: FilterJobsQueryDto })
   @ApiResponse({
     status: 200,
     description: 'Filtered jobs retrieved successfully',
   })
   @ResponseMessage('Filtered jobs retrieved successfully')
-  filter(@Query() filters: FilterJobsDto, @Query() pagination: PaginationDto) {
-    return this.jobService.filter(filters, pagination);
+  filter(@Query() query: FilterJobsQueryDto) {
+    return this.jobService.filter(query, query);
   }
 
   @Get('by-company')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.User, Role.Company_HR])
   @ApiOperation({ summary: 'Get jobs by company name' })
-  @ApiQuery({ name: 'companyName', required: true, example: 'Acme' })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ type: JobByCompanyQueryDto })
   @ApiResponse({
     status: 200,
     description: 'Company jobs retrieved successfully',
   })
   @ResponseMessage('Company jobs retrieved successfully')
-  findByCompany(
-    @Query() query: JobByCompanyQueryDto,
-    @Query() pagination: PaginationDto,
-  ) {
-    return this.jobService.findByCompanyName(query.companyName, pagination);
+  findByCompany(@Query() query: JobByCompanyQueryDto) {
+    return this.jobService.findByCompanyName(query.companyName, query);
   }
 
   @Get()

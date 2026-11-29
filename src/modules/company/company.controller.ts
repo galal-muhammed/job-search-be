@@ -54,19 +54,14 @@ export class CompanyController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR, Role.User])
   @ApiOperation({ summary: 'Search companies by name' })
-  @ApiQuery({ name: 'name', required: true, example: 'Acme' })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ type: SearchCompanyQueryDto })
   @ApiResponse({
     status: 200,
     description: 'Search results retrieved successfully',
   })
   @ResponseMessage('Search results retrieved successfully')
-  search(
-    @Query() query: SearchCompanyQueryDto,
-    @Query() pagination: PaginationDto,
-  ) {
-    return this.companyService.searchByName(query.name, pagination);
+  search(@Query() query: SearchCompanyQueryDto) {
+    return this.companyService.searchByName(query.name, query);
   }
 
   @Get('my-companies')
