@@ -28,6 +28,7 @@ import { Role } from '../user/enum/role.enum.js';
 import { CreateCompanyDto } from './dto/createCompany.dto.js';
 import { UpdateCompanyDto } from './dto/updateCompany.dto.js';
 import { SearchCompanyQueryDto } from './dto/search-company.query.dto.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
 
 @ApiTags('Company')
 @ApiBearerAuth()
@@ -54,26 +55,36 @@ export class CompanyController {
   @Roles([Role.Company_HR, Role.User])
   @ApiOperation({ summary: 'Search companies by name' })
   @ApiQuery({ name: 'name', required: true, example: 'Acme' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({
     status: 200,
     description: 'Search results retrieved successfully',
   })
   @ResponseMessage('Search results retrieved successfully')
-  search(@Query() query: SearchCompanyQueryDto) {
-    return this.companyService.searchByName(query.name);
+  search(
+    @Query() query: SearchCompanyQueryDto,
+    @Query() pagination: PaginationDto,
+  ) {
+    return this.companyService.searchByName(query.name, pagination);
   }
 
   @Get('my-companies')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.Company_HR])
   @ApiOperation({ summary: 'Get companies owned by the current HR' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({
     status: 200,
     description: 'Your companies retrieved successfully',
   })
   @ResponseMessage('Your companies retrieved successfully')
-  findMyCompanies(@CurrentUser('sub') userId: string) {
-    return this.companyService.findMyCompanies(userId);
+  findMyCompanies(
+    @CurrentUser('sub') userId: string,
+    @Query() pagination: PaginationDto,
+  ) {
+    return this.companyService.findMyCompanies(userId, pagination);
   }
 
   @Get(':id')

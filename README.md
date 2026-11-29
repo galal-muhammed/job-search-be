@@ -8,8 +8,9 @@ A NestJS backend for a job search platform. Users can apply to jobs with a PDF r
 - Refresh token allowlist with rotation and reuse detection
 - Role-based access control (`User`, `Company_HR`)
 - Company and job management
-- Job filtering and search
+- Job filtering and search with pagination
 - Job applications with PDF resume upload to Supabase Storage
+- Paginated list/search endpoints
 - Password reset via email OTP
 - Swagger API documentation
 - Request and exception logging
@@ -108,6 +109,34 @@ http://localhost:3000/api/v1/docs
 - Refresh tokens are stored in an allowlist (MongoDB TTL collection) and rotated on every refresh.
 - Password change and password reset revoke all active refresh tokens.
 
+## Pagination
+
+List and search endpoints support pagination via `page` and `limit` query parameters:
+
+```http
+GET /api/v1/job?page=1&limit=10
+GET /api/v1/job/filter?jobTitle=backend&page=2&limit=20
+GET /api/v1/company/search?name=Acme&page=1&limit=10
+```
+
+- `page` defaults to `1`.
+- `limit` defaults to `10` and cannot exceed `100`.
+- Paginated responses include a `meta` object:
+
+```json
+{
+  "statusCode": 200,
+  "message": "Jobs retrieved successfully",
+  "data": [...],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 50,
+    "totalPages": 5
+  }
+}
+```
+
 ## Main Endpoints
 
 | Module | Endpoint | Description |
@@ -126,20 +155,20 @@ http://localhost:3000/api/v1/docs
 | User | `GET /user/by-recovery-email` | Find accounts by recovery email |
 | User | `GET /user/:id` | Get public profile of a user |
 | Company | `POST /company` | Create a company (HR only) |
-| Company | `GET /company/search` | Search companies by name |
-| Company | `GET /company/my-companies` | List companies owned by current HR |
+| Company | `GET /company/search` | Search companies by name (paginated) |
+| Company | `GET /company/my-companies` | List companies owned by current HR (paginated) |
 | Company | `GET /company/:id` | Get company details |
 | Company | `PATCH /company/:id` | Update a company |
 | Company | `DELETE /company/:id` | Delete a company |
 | Job | `POST /job` | Create a job (HR only) |
-| Job | `GET /job/filter` | Filter jobs by criteria |
-| Job | `GET /job/by-company` | Get jobs by company name |
-| Job | `GET /job` | List all jobs |
+| Job | `GET /job/filter` | Filter jobs by criteria (paginated) |
+| Job | `GET /job/by-company` | Get jobs by company name (paginated) |
+| Job | `GET /job` | List all jobs (paginated) |
 | Job | `PATCH /job/:id` | Update a job |
 | Job | `DELETE /job/:id` | Delete a job |
 | Application | `POST /application` | Apply to a job with PDF resume |
-| Application | `GET /application/my-applications` | Get current user applications |
-| Application | `GET /application/job/:jobId` | HR views applications for a job |
+| Application | `GET /application/my-applications` | Get current user applications (paginated) |
+| Application | `GET /application/job/:jobId` | HR views applications for a job (paginated) |
 | Application | `GET /application/:id` | Get a single application |
 | Application | `PATCH /application/:id/status` | HR updates application status |
 | Application | `DELETE /application/:id` | Withdraw an application |

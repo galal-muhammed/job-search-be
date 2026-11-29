@@ -9,6 +9,7 @@ import {
   ParseFilePipe,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -19,6 +20,7 @@ import {
   ApiConsumes,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -35,6 +37,7 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { ResponseMessage } from '../../common/decorators/responseMessage.decorator.js';
 import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
 
 import { Role } from '../user/enum/role.enum.js';
 
@@ -114,13 +117,18 @@ export class ApplicationController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles([Role.User])
   @ApiOperation({ summary: 'Get current user applications' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({
     status: 200,
     description: 'Applications retrieved successfully',
   })
   @ResponseMessage('Applications retrieved successfully')
-  findMyApplications(@CurrentUser('sub') userId: string) {
-    return this.applicationService.findMyApplications(userId);
+  findMyApplications(
+    @CurrentUser('sub') userId: string,
+    @Query() pagination: PaginationDto,
+  ) {
+    return this.applicationService.findMyApplications(userId, pagination);
   }
 
   @Get('job/:jobId')
@@ -134,6 +142,8 @@ export class ApplicationController {
     description: 'Job ID',
     example: '507f1f77bcf86cd799439011',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({
     status: 200,
     description: 'Job applications retrieved successfully',
@@ -143,8 +153,9 @@ export class ApplicationController {
   findByJob(
     @Param('jobId', ParseObjectIdPipe) jobId: string,
     @CurrentUser('sub') hrId: string,
+    @Query() pagination: PaginationDto,
   ) {
-    return this.applicationService.findByJob(jobId, hrId);
+    return this.applicationService.findByJob(jobId, hrId, pagination);
   }
 
   @Get(':id')

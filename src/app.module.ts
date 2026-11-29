@@ -3,7 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './modules/user/user.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ResponseInterceptor } from './common/Interceptors/response.interceptor.js';
-import { APP_GUARD,APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { JwtModule } from '@/modules/jwt/jwt.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';

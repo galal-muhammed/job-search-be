@@ -16,6 +16,12 @@ import {
 } from '../application/schema/application.schema.js';
 import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
 import { escapeRegex } from '../../common/utils/escape-regex.util.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
+import {
+  PaginationResult,
+  buildPaginationMeta,
+  normalizePagination,
+} from '../../common/interfaces/pagination.interface.js';
 
 @Injectable()
 export class JobService {
@@ -79,11 +85,27 @@ export class JobService {
     return this.jobModel.findByIdAndDelete(id);
   }
 
-  async findAllWithCompany() {
-    return this.jobModel.find().populate('companyId');
+  async findAllWithCompany(
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<JobDocument>> {
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.jobModel.find().skip(skip).limit(limit).populate('companyId').exec(),
+      this.jobModel.countDocuments(),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 
-  async findByCompanyName(companyName: string) {
+  async findByCompanyName(
+    companyName: string,
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<JobDocument>> {
     const company = await this.companyModel.findOne({
       companyName: { $regex: escapeRegex(companyName), $options: 'i' },
     });
@@ -91,14 +113,28 @@ export class JobService {
       throw new NotFoundException('Company not found');
     }
 
-    const jobs = await this.jobModel.find({
-      companyId: company._id.toString(),
-    });
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
 
-    return jobs;
+    const [data, total] = await Promise.all([
+      this.jobModel
+        .find({ companyId: company._id.toString() })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.jobModel.countDocuments({ companyId: company._id.toString() }),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 
-  async filter(filters: FilterJobsDto) {
+  async filter(
+    filters: FilterJobsDto,
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<JobDocument>> {
     const query: Record<string, any> = {};
 
     if (filters.workingTime) query.workingTime = filters.workingTime;
@@ -114,6 +150,22 @@ export class JobService {
       query.technicalSkills = { $in: skillsArray };
     }
 
-    return this.jobModel.find(query).populate('companyId');
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.jobModel
+        .find(query)
+        .skip(skip)
+        .limit(limit)
+        .populate('companyId')
+        .exec(),
+      this.jobModel.countDocuments(query),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 }

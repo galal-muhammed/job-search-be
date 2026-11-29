@@ -13,6 +13,12 @@ import { Job, JobDocument } from '../job/schema/job.schema.js';
 import { Application } from '../application/schema/application.schema.js';
 import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
 import { escapeRegex } from '../../common/utils/escape-regex.util.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
+import {
+  PaginationResult,
+  buildPaginationMeta,
+  normalizePagination,
+} from '../../common/interfaces/pagination.interface.js';
 
 @Injectable()
 export class CompanyService {
@@ -137,13 +143,47 @@ export class CompanyService {
     };
   }
 
-  async searchByName(name: string) {
-    return this.companyModel.find({
+  async searchByName(
+    name: string,
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<CompanyDocument>> {
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
+
+    const query = {
       companyName: { $regex: escapeRegex(name), $options: 'i' },
-    });
+    };
+
+    const [data, total] = await Promise.all([
+      this.companyModel.find(query).skip(skip).limit(limit).exec(),
+      this.companyModel.countDocuments(query),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 
-  async findMyCompanies(userId: string) {
-    return this.companyModel.find({ companyHR: userId });
+  async findMyCompanies(
+    userId: string,
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<CompanyDocument>> {
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.companyModel
+        .find({ companyHR: userId })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.companyModel.countDocuments({ companyHR: userId }),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 }

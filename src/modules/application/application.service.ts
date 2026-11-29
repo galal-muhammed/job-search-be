@@ -18,6 +18,12 @@ import { Job, JobDocument } from '../job/schema/job.schema.js';
 import { Company, CompanyDocument } from '../company/schema/company.schema.js';
 
 import { SupabaseStorageService } from '../../shared/services/supabase-storage.service.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
+import {
+  PaginationResult,
+  buildPaginationMeta,
+  normalizePagination,
+} from '../../common/interfaces/pagination.interface.js';
 
 // NOTE: Do NOT import `Express` from 'express' here.
 // `Express.Multer.File` comes from the global namespace added by @types/multer.
@@ -122,13 +128,32 @@ export class ApplicationService {
     }
   }
 
-  async findMyApplications(userId: string) {
-    return this.applicationModel.find({ userId }).populate({
-      path: 'jobId',
-      populate: {
-        path: 'companyId',
-      },
-    });
+  async findMyApplications(
+    userId: string,
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<ApplicationDocument>> {
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.applicationModel
+        .find({ userId })
+        .skip(skip)
+        .limit(limit)
+        .populate({
+          path: 'jobId',
+          populate: {
+            path: 'companyId',
+          },
+        })
+        .exec(),
+      this.applicationModel.countDocuments({ userId }),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 
   /**
@@ -184,7 +209,11 @@ export class ApplicationService {
   // HR endpoints
   // ---------------------------------------------------------------------------
 
-  async findByJob(jobId: string, hrId: string) {
+  async findByJob(
+    jobId: string,
+    hrId: string,
+    pagination: PaginationDto,
+  ): Promise<PaginationResult<ApplicationDocument>> {
     const job = await this.jobModel.findById(jobId);
 
     if (!job) {
@@ -193,7 +222,23 @@ export class ApplicationService {
 
     await this.assertCompanyHr(job, hrId, "view this job's applications");
 
-    return this.applicationModel.find({ jobId }).sort({ createdAt: -1 });
+    const { page, limit } = normalizePagination(pagination);
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.applicationModel
+        .find({ jobId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.applicationModel.countDocuments({ jobId }),
+    ]);
+
+    return {
+      data,
+      meta: buildPaginationMeta(page, limit, total),
+    };
   }
 
   async updateStatus(id: string, hrId: string, status: ApplicationStatus) {

@@ -7,6 +7,7 @@ import {
 import { map, Observable } from 'rxjs';
 import { Reflector } from '@nestjs/core';
 import { Response } from '../interfaces/response.interface.js';
+import { isPaginatedResult } from '../interfaces/pagination.interface.js';
 
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<T, Response<T>> {
@@ -22,13 +23,24 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, Response<T>> {
       map((data) => {
         const statusCode = response.statusCode;
         if (statusCode >= 200 && statusCode < 300) {
+          const message =
+            this.reflector.get<string>(
+              'response_message',
+              context.getHandler(),
+            ) || 'Success';
+
+          if (isPaginatedResult(data)) {
+            return {
+              statusCode,
+              message,
+              data: data.data,
+              meta: data.meta,
+            };
+          }
+
           return {
             statusCode: statusCode,
-            message:
-              this.reflector.get<string>(
-                'response_message',
-                context.getHandler(),
-              ) || 'Success',
+            message,
             data,
           };
         }
