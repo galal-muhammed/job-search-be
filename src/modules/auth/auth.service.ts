@@ -100,8 +100,6 @@ export class AuthService {
     const userId = decodedToken.sub;
     const jti = decodedToken.jti;
 
-    // Atomic rotation: find and delete the refresh token in one operation.
-    // If null is returned, the token was already used (potential reuse/theft).
     const storedToken = await this.refreshTokenModel.findOneAndDelete({ jti });
 
     if (!storedToken) {
